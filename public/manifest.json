@@ -1,0 +1,18 @@
+{
+  "name": "CatfishPro — ระบบบริหารจัดการฟาร์มปลาดุก",
+  "short_name": "CatfishPro",
+  "description": "ระบบบริหารจัดการฟาร์มปลาดุกเชิงพาณิชย์ ครบ 7 โมดูล พร้อมรายงานกำไร-ขาดทุนและโหมดออฟไลน์",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F0F7F3",
+  "theme_color": "#174D3B",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

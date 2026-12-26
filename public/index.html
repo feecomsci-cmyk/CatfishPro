@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#174D3B" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>CatfishPro — ระบบบริหารจัดการฟาร์มปลาดุกเชิงพาณิชย์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Prompt', 'sans-serif'],
+            sans: ['Sarabun', 'Prompt', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            farm: {
+              dark: '#174D3B',
+              darker: '#0F3629',
+              mid: '#1E654D',
+              aqua: '#168AAD',
+              aquaLight: '#21A4C9',
+              bg: '#F0F7F3',
+              tint: '#E3F1EA',
+            }
+          },
+          boxShadow: {
+            card: '0 6px 24px -8px rgba(23, 77, 59, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.04)',
+            soft: '0 12px 32px -12px rgba(22, 138, 173, 0.2)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Sarabun', 'Prompt', system-ui, sans-serif;
+      background-color: #F0F7F3;
+      color: #1e293b;
+    }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+    .hero-gradient {
+      background: linear-gradient(125deg, #174D3B 0%, #1C664F 52%, #168AAD 100%);
+    }
+    .btn-farm {
+      background: linear-gradient(135deg, #174D3B 0%, #168AAD 100%);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-farm:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px -4px rgba(23, 77, 59, 0.35);
+      filter: brightness(1.05);
+    }
+    .btn-aqua {
+      background: linear-gradient(135deg, #168AAD 0%, #1CA3C8 100%);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-aqua:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px -4px rgba(22, 138, 173, 0.35);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -10px rgba(23, 77, 59, 0.18);
+    }
+    .view-enter { animation: fadeUp 0.25s ease-out; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(23, 77, 59, 0.25); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-farm-aqua/20 selection:text-farm-dark">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 z-30 bg-slate-900/45 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <div class="min-h-screen flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 -translate-x-full lg:translate-x-0 bg-farm-dark text-white flex flex-col justify-between shadow-xl transition-transform duration-200">
+      <div class="flex flex-col min-h-0 flex-1">
+        <!-- Brand -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-farm-aqua flex items-center justify-center shadow-md shrink-0">
+              <i data-lucide="fish" class="w-6 h-6 text-white"></i>
+            </div>
+            <div class="truncate">
+              <div class="font-heading font-bold text-base tracking-tight leading-tight">CatfishPro</div>
+              <div class="text-[11px] text-emerald-200/80 truncate">บริหารจัดการฟาร์มปลาดุก</div>
+            </div>
+          </div>
+          <button id="closeMobileBtn" type="button" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10" aria-label="ปิดเมนู">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Menu Items -->
+        <nav class="p-3 space-y-1 overflow-y-auto flex-1" aria-label="เมนูหลัก">
+          <div class="px-3 pt-1 pb-1 text-[10px] font-heading uppercase tracking-wider text-emerald-200/60">ภาพรวมและปฏิบัติการ</div>
+          <button type="button" data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">แดชบอร์ดภาพรวม</span>
+          </button>
+          <button type="button" data-view="ponds" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="waves" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">บ่อปลา & รอบการเลี้ยง</span>
+          </button>
+          <button type="button" data-view="stocking" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="droplets" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">บันทึกการปล่อยปลา</span>
+          </button>
+          <button type="button" data-view="feeding" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="utensils" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">ให้อาหาร เช้า-กลางวัน-เย็น</span>
+          </button>
+          <button type="button" data-view="harvest" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="scale" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">จับปลาและยอดขาย</span>
+          </button>
+
+          <div id="ownerNavHeader" class="px-3 pt-3 pb-1 text-[10px] font-heading uppercase tracking-wider text-emerald-200/60">การเงินและผู้ดูแล</div>
+          <button type="button" data-view="expenses" data-owner-only="true" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">ต้นทุน & จัดสรรค่าใช้จ่าย</span>
+          </button>
+          <button type="button" data-view="pnl" data-owner-only="true" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">รายงานกำไร–ขาดทุน</span>
+          </button>
+          <button type="button" data-view="system" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="bell-ring" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate flex-1 text-left">แจ้งเตือน / ซิงก์ / สิทธิ์</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Current User / Role Box -->
+      <div class="p-3 border-t border-white/10 bg-farm-darker/60 shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="sidebarAvatar" class="w-9 h-9 rounded-full bg-farm-aqua flex items-center justify-center font-heading font-bold text-xs shrink-0">สช</div>
+            <div class="min-w-0">
+              <div id="sidebarUserName" class="text-xs font-heading font-semibold truncate">คุณสมชาย ใจดี</div>
+              <div id="sidebarUserRole" class="text-[11px] text-emerald-300 truncate">เจ้าของฟาร์ม (Owner)</div>
+            </div>
+          </div>
+        </div>
+        <button id="openLoginModalBtn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-heading font-medium flex items-center justify-center gap-1.5 transition-colors">
+          <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+          <span>สลับบัญชี / เข้าสู่ระบบ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 h-16 px-4 sm:px-6 bg-white/85 backdrop-blur-md border-b border-emerald-900/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="openMobileBtn" type="button" class="lg:hidden p-2 rounded-xl text-farm-dark hover:bg-farm-tint" aria-label="เปิดเมนู">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="topPageTitle" class="font-heading font-bold text-base sm:text-lg text-farm-dark truncate">แดชบอร์ดภาพรวมฟาร์ม</h1>
+            <p id="topDateText" class="text-[11px] text-slate-500 hidden sm:block"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <!-- Online / Offline Sync Pill -->
+          <button id="toggleNetworkBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100" title="คลิกเพื่อสลับโหมดออนไลน์ / ออฟไลน์">
+            <span id="netStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="netStatusText">ออนไลน์ • ซิงก์แล้ว</span>
+          </button>
+
+          <button id="syncNowBtn" type="button" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span id="syncQueueCountText">ซิงก์ (0)</span>
+          </button>
+
+          <!-- Role Pill -->
+          <span id="topRoleBadge" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-heading font-semibold bg-farm-tint text-farm-dark">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-farm-aqua"></i>
+            <span>Owner</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Views -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- ==================== MODULE 7: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="view-section space-y-6 view-enter">
+          <!-- Hero Summary Banner -->
+          <div class="hero-gradient rounded-3xl p-5 sm:p-7 text-white shadow-soft relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
+                  <i data-lucide="sprout" class="w-3.5 h-3.5 text-emerald-300"></i>
+                  <span>ฟาร์มปลาดุกเกษตรรุ่งเรือง • รองรับ PWA & ออฟไลน์</span>
+                </div>
+                <h2 class="font-heading font-bold text-xl sm:text-2xl">ภาพรวมสถานะฟาร์มแบบเรียลไทม์</h2>
+                <p id="dashHeroSubtitle" class="text-xs sm:text-sm text-emerald-100/90">กำลังโหลดข้อมูลบ่อปลาและรอบการเลี้ยง...</p>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" data-go-view="feeding" class="px-4 py-2.5 rounded-xl bg-white text-farm-dark font-heading font-semibold text-xs sm:text-sm shadow hover:bg-emerald-50 transition-colors inline-flex items-center gap-1.5">
+                  <i data-lucide="utensils" class="w-4 h-4"></i>
+                  <span>บันทึกให้อาหาร</span>
+                </button>
+                <button type="button" data-go-view="harvest" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
+                  <i data-lucide="scale" class="w-4 h-4"></i>
+                  <span>บันทึกจับขาย</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Grid -->
+          <div id="dashboardKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+
+          <!-- Pond Status Cards -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">สถานะบ่อปลาที่กำลังเลี้ยง</h3>
+                <p class="text-xs text-slate-500">คำนวณจำนวนปลาคงเหลือ อัตรารอด และน้ำหนักเฉลี่ยอัตโนมัติ</p>
+              </div>
+              <button type="button" data-go-view="ponds" class="text-xs font-heading font-semibold text-farm-aqua hover:underline">จัดการบ่อทั้งหมด →</button>
+            </div>
+            <div id="dashboardPondCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="font-heading font-bold text-base text-farm-dark">เปรียบเทียบต้นทุน รายได้ และกำไรรายบ่อ</h3>
+                  <p class="text-xs text-slate-500">รวมต้นทุนเฉพาะบ่อและค่าใช้จ่ายส่วนกลางที่จัดสรรแล้ว</p>
+                </div>
+              </div>
+              <div class="relative h-72">
+                <canvas id="dashCostRevChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <h3 class="font-heading font-bold text-base text-farm-dark">โครงสร้างต้นทุนรวมทั้งฟาร์ม</h3>
+              <p class="text-xs text-slate-500 mb-4">แยกตามหมวดค่าใช้จ่ายจริงไม่นับซ้ำ</p>
+              <div class="relative h-64">
+                <canvas id="dashCostPieChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Growth Chart -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">กราฟการเจริญเติบโตของปลาดุก (กรัม/ตัว)</h3>
+                <p class="text-xs text-slate-500">ติดตามน้ำหนักเฉลี่ยจากการสุ่มชั่งทุก 7 วัน เพื่อประมาณช่วงจับขาย</p>
+              </div>
+              <select id="dashGrowthPondSelect" class="px-3 py-2 rounded-xl text-xs font-heading font-semibold bg-farm-bg border border-emerald-900/15 text-farm-dark focus:outline-none"></select>
+            </div>
+            <div class="relative h-64">
+              <canvas id="dashGrowthChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 1: PONDS, CYCLES, MORTALITY & WEIGHING ==================== -->
+        <section id="view-ponds" class="view-section hidden space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading font-bold text-lg text-farm-dark">จัดการบ่อปลา รอบการเลี้ยง ปลาตาย และชั่งน้ำหนัก</h2>
+              <p class="text-xs text-slate-500">แยกประวัติแต่ละรอบการเลี้ยงชัดเจน ปิดรอบได้โดยไม่กระทบข้อมูลเดิม</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="openAddPondBtn" type="button" data-owner-only="true" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มบ่อใหม่
+              </button>
+              <button id="openMortalityModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-rose-600 hover:bg-rose-700 inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i> บันทึกปลาตาย
+              </button>
+              <button id="openWeighModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5">
+                <i data-lucide="ruler" class="w-4 h-4"></i> บันทึกชั่งน้ำหนัก
+              </button>
+            </div>
+          </div>
+
+          <!-- Ponds & Cycles Cards -->
+          <div id="pondsManagementGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+          <!-- Mortality & Weighing Logs -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <h3 class="font-heading font-bold text-sm text-farm-dark mb-3">ประวัติการชั่งน้ำหนักปลา (สุ่มชั่งทุก 7 วัน)</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs min-w-[460px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                      <th class="py-2 pr-2">วันที่</th>
+                      <th class="py-2 px-2">บ่อ / รอบ</th>
+                      <th class="py-2 px-2 text-right">สุ่ม (ตัว)</th>
+                      <th class="py-2 px-2 text-right">รวม (กก.)</th>
+                      <th class="py-2 pl-2 text-right">เฉลี่ย (กรัม/ตัว)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weighingHistoryBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <h3 class="font-heading font-bold text-sm text-farm-dark mb-3">ประวัติปลาตาย (หักยอดอัตโนมัติ)</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs min-w-[420px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                      <th class="py-2 pr-2">วันที่</th>
+                      <th class="py-2 px-2">บ่อ / รอบ</th>
+                      <th class="py-2 px-2 text-right">จำนวน (ตัว)</th>
+                      <th class="py-2 px-2">หมายเหตุ</th>
+                      <th class="py-2 pl-2 text-right">ผู้บันทึก</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mortalityHistoryBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 2: STOCKING (ปล่อยปลา) ==================== -->
+        <section id="view-stocking" class="view-section hidden space-y-5 view-enter">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Stocking Form -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 h-fit">
+              <h2 class="font-heading font-bold text-base text-farm-dark mb-1">บันทึกการปล่อยลูกปลา</h2>
+              <p class="text-xs text-slate-500 mb-4">คำนวณยอดเริ่มต้นและต้นทุนค่าลูกปลาอัตโนมัติ</p>
+              <form id="stockingForm" class="space-y-3">
+                <div>
+                  <label for="stDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่ปล่อยปลา</label>
+                  <input id="stDate" type="date" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                </div>
+                <div>
+                  <label for="stCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อและรอบการเลี้ยง</label>
+                  <select id="stCycle" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="stQty" class="block text-xs font-heading font-semibold text-slate-600 mb-1">จำนวนลูกปลา (ตัว)</label>
+                    <input id="stQty" type="number" min="1" required placeholder="5000" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                  <div>
+                    <label for="stUnitPrice" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ราคา/ตัว (บาท)</label>
+                    <input id="stUnitPrice" type="number" step="0.01" min="0.01" required placeholder="1.20" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                </div>
+                <div>
+                  <label for="stBreed" class="block text-xs font-heading font-semibold text-slate-600 mb-1">สายพันธุ์ / ขนาดลูกปลา</label>
+                  <input id="stBreed" type="text" required placeholder="เช่น บิ๊กอุย 3-4 นิ้ว" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                </div>
+                <div>
+                  <label for="stSupplier" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ผู้จำหน่าย / แหล่งที่มา</label>
+                  <input id="stSupplier" type="text" required placeholder="เช่น ฟาร์มลูกปลาสุพรรณ" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                </div>
+                <div class="p-3 rounded-xl bg-farm-tint flex items-center justify-between">
+                  <span class="text-xs font-medium text-farm-dark">ยอดรวมค่าลูกปลา</span>
+                  <span id="stPreviewTotal" class="font-heading font-bold text-base text-farm-dark">฿0</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-white font-heading font-semibold text-sm btn-farm">บันทึกการปล่อยปลา</button>
+              </form>
+            </div>
+
+            <!-- Stocking History -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-heading font-bold text-base text-farm-dark">ประวัติการปล่อยปลาแยกตามบ่อและรอบ</h3>
+                <select id="stFilterPond" class="px-3 py-1.5 rounded-xl text-xs bg-farm-bg border border-emerald-900/15"></select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs min-w-[600px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                      <th class="py-2.5 pr-2">วันที่</th>
+                      <th class="py-2.5 px-2">บ่อ / รอบ</th>
+                      <th class="py-2.5 px-2">สายพันธุ์/ขนาด</th>
+                      <th class="py-2.5 px-2">แหล่งที่มา</th>
+                      <th class="py-2.5 px-2 text-right">จำนวน (ตัว)</th>
+                      <th class="py-2.5 px-2 text-right">ราคา/ตัว</th>
+                      <th class="py-2.5 pl-2 text-right">รวม (บาท)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stockingTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 3: FEEDING (อาหารเช้า กลางวัน เย็น) ==================== -->
+        <section id="view-feeding" class="view-section hidden space-y-5 view-enter">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Feeding Form -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 h-fit">
+              <h2 class="font-heading font-bold text-base text-farm-dark mb-1">บันทึกการให้อาหารปลา</h2>
+              <p class="text-xs text-slate-500 mb-4">รองรับช่วงเวลา เช้า-กลางวัน-เย็น และบันทึกย้อนหลัง</p>
+              <form id="feedingForm" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="fdDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่</label>
+                    <input id="fdDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                  <div>
+                    <label for="fdPeriod" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ช่วงเวลา</label>
+                    <select id="fdPeriod" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40">
+                      <option value="เช้า">🌅 เช้า</option>
+                      <option value="กลางวัน">☀️ กลางวัน</option>
+                      <option value="เย็น">🌇 เย็น</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label for="fdCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อและรอบการเลี้ยง</label>
+                  <select id="fdCycle" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="fdCategory" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ประเภทอาหาร</label>
+                    <select id="fdCategory" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40">
+                      <option value="อาหารทั่วไป">อาหารเม็ดทั่วไป</option>
+                      <option value="อาหารหัวปลา">อาหารหัวปลา</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="fdType" class="block text-xs font-heading font-semibold text-slate-600 mb-1">สูตร/ยี่ห้ออาหาร</label>
+                    <input id="fdType" type="text" required placeholder="เช่น เม็ดกลาง โปรตีน 30%" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="fdQty" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ปริมาณ (กก.)</label>
+                    <input id="fdQty" type="number" step="0.1" min="0.1" required placeholder="25" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                  <div>
+                    <label for="fdPrice" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ราคา/กก. (บาท)</label>
+                    <input id="fdPrice" type="number" step="0.1" min="0.1" required placeholder="28" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15 focus:outline-none focus:ring-2 focus:ring-farm-aqua/40" />
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-farm-tint flex items-center justify-between">
+                  <span class="text-xs font-medium text-farm-dark">ค่าอาหารมื้อนี้</span>
+                  <span id="fdPreviewTotal" class="font-heading font-bold text-base text-farm-dark">฿0</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-white font-heading font-semibold text-sm btn-farm">บันทึกการให้อาหาร</button>
+              </form>
+            </div>
+
+            <!-- Feeding Summary & Table -->
+            <div class="lg:col-span-2 space-y-4">
+              <div id="feedingSummaryCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+              <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 class="font-heading font-bold text-base text-farm-dark">ประวัติการให้อาหาร</h3>
+                  <div class="flex gap-2">
+                    <select id="fdFilterPond" class="px-3 py-1.5 rounded-xl text-xs bg-farm-bg border border-emerald-900/15"></select>
+                    <select id="fdFilterPeriod" class="px-3 py-1.5 rounded-xl text-xs bg-farm-bg border border-emerald-900/15">
+                      <option value="all">ทุกมื้อ</option>
+                      <option value="เช้า">เช้า</option>
+                      <option value="กลางวัน">กลางวัน</option>
+                      <option value="เย็น">เย็น</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs min-w-[600px]">
+                    <thead>
+                      <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                        <th class="py-2.5 pr-2">วันที่</th>
+                        <th class="py-2.5 px-2">มื้อ</th>
+                        <th class="py-2.5 px-2">บ่อ / รอบ</th>
+                        <th class="py-2.5 px-2">ประเภท / สูตร</th>
+                        <th class="py-2.5 px-2 text-right">ปริมาณ (กก.)</th>
+                        <th class="py-2.5 px-2 text-right">รวม (บาท)</th>
+                        <th class="py-2.5 pl-2 text-right">ผู้บันทึก</th>
+                      </tr>
+                    </thead>
+                    <tbody id="feedingTableBody" class="divide-y divide-slate-100"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 4: EXPENSES & SHARED ALLOCATION ==================== -->
+        <section id="view-expenses" class="view-section hidden space-y-5 view-enter">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Expense Entry Form -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 h-fit">
+              <h2 class="font-heading font-bold text-base text-farm-dark mb-1">บันทึกต้นทุนและค่าใช้จ่าย</h2>
+              <p class="text-xs text-slate-500 mb-3">ค่าลูกปลาและค่าอาหารถูกดึงอัตโนมัติจากโมดูล 2-3 เพื่อป้องกันการนับซ้ำ</p>
+
+              <!-- Scope Switcher -->
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-farm-bg mb-4">
+                <button type="button" id="expScopePondBtn" class="py-2 rounded-lg text-xs font-heading font-semibold bg-farm-dark text-white transition-all">A. เฉพาะบ่อ</button>
+                <button type="button" id="expScopeSharedBtn" class="py-2 rounded-lg text-xs font-heading font-semibold text-slate-600 transition-all">B. ส่วนกลาง</button>
+              </div>
+
+              <form id="expenseForm" class="space-y-3">
+                <input type="hidden" id="expScope" value="pond" />
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="expDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่</label>
+                    <input id="expDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                  <div>
+                    <label for="expAmount" class="block text-xs font-heading font-semibold text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+                    <input id="expAmount" type="number" min="1" required placeholder="2500" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="expCategory" class="block text-xs font-heading font-semibold text-slate-600 mb-1">หมวดหมู่ค่าใช้จ่าย</label>
+                  <select id="expCategory" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15"></select>
+                </div>
+
+                <!-- Pond Specific Selector -->
+                <div id="expPondField">
+                  <label for="expCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อและรอบการเลี้ยง</label>
+                  <select id="expCycle" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15"></select>
+                </div>
+
+                <!-- Shared Allocation Config -->
+                <div id="expSharedFields" class="hidden space-y-3 p-3.5 rounded-2xl bg-farm-bg border border-emerald-900/10">
+                  <div>
+                    <label for="expAllocMethod" class="block text-xs font-heading font-semibold text-farm-dark mb-1">วิธีจัดสรรค่าใช้จ่ายส่วนกลาง</label>
+                    <select id="expAllocMethod" class="w-full px-3 py-2 rounded-xl text-xs font-medium bg-white border border-emerald-900/15">
+                      <option value="equal">1. แบ่งเท่ากันทุกบ่อที่กำลังเลี้ยง</option>
+                      <option value="by_fish">2. แบ่งตามสัดส่วนจำนวนปลาคงเหลือ</option>
+                      <option value="custom">3. กำหนดสัดส่วน (%) เอง</option>
+                      <option value="selected">4. เลือกเฉพาะบ่อที่ต้องการจัดสรร</option>
+                    </select>
+                  </div>
+                  <div id="expAllocInputs" class="space-y-2 text-xs"></div>
+                  <div id="expAllocPreview" class="pt-2 border-t border-emerald-900/10 text-[11px] text-farm-dark space-y-1"></div>
+                </div>
+
+                <div>
+                  <label for="expNote" class="block text-xs font-heading font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+                  <input id="expNote" type="text" placeholder="เช่น ค่าไฟฟ้าปั๊มน้ำประจำเดือน ธ.ค." class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl text-white font-heading font-semibold text-sm btn-farm">บันทึกค่าใช้จ่าย</button>
+              </form>
+            </div>
+
+            <!-- Expense Table & Allocation Breakdown -->
+            <div class="lg:col-span-2 space-y-4">
+              <div id="expenseTotalsCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+              <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+                <h3 class="font-heading font-bold text-base text-farm-dark mb-3">รายการค่าใช้จ่ายก่อนและหลังจัดสรร</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs min-w-[640px]">
+                    <thead>
+                      <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                        <th class="py-2.5 pr-2">วันที่</th>
+                        <th class="py-2.5 px-2">ประเภท</th>
+                        <th class="py-2.5 px-2">หมวด / รายละเอียด</th>
+                        <th class="py-2.5 px-2 text-right">ก่อนจัดสรร</th>
+                        <th class="py-2.5 pl-2">การจัดสรรลงบ่อ (หลังจัดสรร)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="expensesTableBody" class="divide-y divide-slate-100"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 5: HARVEST & SALES ==================== -->
+        <section id="view-harvest" class="view-section hidden space-y-5 view-enter">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Harvest Form -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 h-fit">
+              <h2 class="font-heading font-bold text-base text-farm-dark mb-1">บันทึกจับปลาและยอดขาย</h2>
+              <p class="text-xs text-slate-500 mb-4">รองรับจับขายหลายครั้งต่อรอบ และหักจำนวนปลาคงเหลืออัตโนมัติ</p>
+              <form id="harvestForm" class="space-y-3">
+                <div>
+                  <label for="hvDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่จับขาย</label>
+                  <input id="hvDate" type="date" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                </div>
+                <div>
+                  <label for="hvCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อและรอบการเลี้ยง</label>
+                  <select id="hvCycle" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="hvQty" class="block text-xs font-heading font-semibold text-slate-600 mb-1">จำนวนที่จับ (ตัว)</label>
+                    <input id="hvQty" type="number" min="1" required placeholder="1200" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                  <div>
+                    <label for="hvWeight" class="block text-xs font-heading font-semibold text-slate-600 mb-1">น้ำหนักรวม (กก.)</label>
+                    <input id="hvWeight" type="number" step="0.1" min="0.1" required placeholder="360" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="hvPrice" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ราคาขาย/กก. (บาท)</label>
+                    <input id="hvPrice" type="number" step="0.5" min="1" required placeholder="52" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                  <div>
+                    <label for="hvBuyer" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ลูกค้า / แม่ค้า</label>
+                    <input id="hvBuyer" type="text" required placeholder="เช่น เจ๊แดง ตลาดไท" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                  <span class="text-xs font-medium text-emerald-800">ยอดขายรวม</span>
+                  <span id="hvPreviewTotal" class="font-heading font-bold text-lg text-emerald-700">฿0</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-white font-heading font-semibold text-sm btn-farm">บันทึกยอดขาย</button>
+              </form>
+            </div>
+
+            <!-- Harvest Table -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <h3 class="font-heading font-bold text-base text-farm-dark mb-4">ประวัติการจับปลาและยอดขายทั้งหมด</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs min-w-[620px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                      <th class="py-2.5 pr-2">วันที่</th>
+                      <th class="py-2.5 px-2">บ่อ / รอบ</th>
+                      <th class="py-2.5 px-2">ลูกค้า / ผู้ซื้อ</th>
+                      <th class="py-2.5 px-2 text-right">จำนวน (ตัว)</th>
+                      <th class="py-2.5 px-2 text-right">น้ำหนัก (กก.)</th>
+                      <th class="py-2.5 px-2 text-right">ราคา/กก.</th>
+                      <th class="py-2.5 pl-2 text-right">ยอดขายรวม</th>
+                    </tr>
+                  </thead>
+                  <tbody id="harvestTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE 6: PROFIT & LOSS REPORT ==================== -->
+        <section id="view-pnl" class="view-section hidden space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading font-bold text-lg text-farm-dark">รายงานกำไร–ขาดทุน (Profit & Loss)</h2>
+              <p class="text-xs text-slate-500">คำนวณอัตโนมัติ: กำไรสุทธิ = รายได้รวม − (ต้นทุนเฉพาะบ่อ + ค่าใช้จ่ายส่วนกลางที่จัดสรร)</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="pnlStatusFilter" class="px-3 py-2 rounded-xl text-xs font-heading bg-white border border-emerald-900/15">
+                <option value="all">ทุกรอบการเลี้ยง</option>
+                <option value="active">เฉพาะรอบที่กำลังเลี้ยง</option>
+                <option value="closed">เฉพาะรอบที่ปิดแล้ว</option>
+              </select>
+              <button id="exportPnlCsvBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV
+              </button>
+            </div>
+          </div>
+
+          <div id="pnlSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <h3 class="font-heading font-bold text-base text-farm-dark mb-3">ตารางเปรียบเทียบผลประกอบการแยกตามบ่อและรอบการเลี้ยง</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[920px]">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
+                    <th class="py-3 px-2 rounded-l-lg">บ่อ / รอบ</th>
+                    <th class="py-3 px-2 text-right">ค่าลูกปลา</th>
+                    <th class="py-3 px-2 text-right">อาหารทั่วไป</th>
+                    <th class="py-3 px-2 text-right">อาหารหัวปลา</th>
+                    <th class="py-3 px-2 text-right">ค่ายา/อื่นๆ</th>
+                    <th class="py-3 px-2 text-right">ส่วนกลางจัดสรร</th>
+                    <th class="py-3 px-2 text-right">ต้นทุนรวม</th>
+                    <th class="py-3 px-2 text-right">ต้นทุน/กก.</th>
+                    <th class="py-3 px-2 text-right">รายได้ขาย</th>
+                    <th class="py-3 px-2 text-right rounded-r-lg">กำไรสุทธิ</th>
+                  </tr>
+                </thead>
+                <tbody id="pnlTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SYSTEM: NOTIFICATIONS, SYNC, BACKUP & AUDIT LOG ==================== -->
+        <section id="view-system" class="view-section hidden space-y-5 view-enter">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Notifications Config -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-heading font-bold text-base text-farm-dark">ตั้งค่าการแจ้งเตือนประจำฟาร์ม</h3>
+                  <p class="text-xs text-slate-500">เปิด–ปิดและกำหนดเวลาแจ้งเตือนแต่ละรายการได้เอง</p>
+                </div>
+                <i data-lucide="bell" class="w-5 h-5 text-farm-aqua"></i>
+              </div>
+              <div id="notifSettingsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Offline Sync & Backup -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 space-y-4">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">สถานะซิงก์ Online/Offline & สำรองข้อมูล</h3>
+                <p class="text-xs text-slate-500">บันทึกข้อมูลได้แม้ไม่มีอินเทอร์เน็ต และซิงก์อัตโนมัติพร้อมป้องกันข้อมูลซ้ำ</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-farm-bg border border-emerald-900/10 space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-500">สถานะการเชื่อมต่อปัจจุบัน:</span>
+                  <strong id="sysNetLabel" class="text-emerald-700 font-heading">ออนไลน์ (Online)</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">รายการรอซิงก์ในคิวออฟไลน์:</span>
+                  <strong id="sysQueueCount" class="font-heading">0 รายการ</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">ซิงก์ล่าสุดเมื่อ:</span>
+                  <strong id="sysLastSync" class="font-heading">เมื่อสักครู่</strong>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button id="sysToggleOfflineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">จำลองโหมดออฟไลน์ / ออนไลน์</button>
+                <button id="sysForceSyncBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua">ซิงก์ข้อมูลเดี๋ยวนี้</button>
+                <button id="backupJsonBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">สำรองข้อมูล (JSON)</button>
+                <label class="px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors">
+                  กู้คืนข้อมูล (JSON)
+                  <input id="restoreJsonInput" type="file" accept=".json" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Log -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <h3 class="font-heading font-bold text-base text-farm-dark mb-3">ประวัติการบันทึกและแก้ไขข้อมูล (Audit Trail)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[580px]">
+                <thead>
+                  <tr class="border-b border-slate-100 text-slate-400 font-heading">
+                    <th class="py-2.5 pr-2">วัน–เวลา</th>
+                    <th class="py-2.5 px-2">ผู้ทำรายการ</th>
+                    <th class="py-2.5 px-2">สิทธิ์</th>
+                    <th class="py-2.5 px-2">โมดูล</th>
+                    <th class="py-2.5 pl-2">รายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add Pond Modal -->
+  <div id="pondModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 hero-gradient text-white flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base">เพิ่มบ่อปลาใหม่</h3>
+        <button type="button" data-close-modal="pondModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="pondForm" class="p-6 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pCode" class="block text-xs font-heading font-semibold text-slate-600 mb-1">รหัสบ่อ</label>
+            <input id="pCode" type="text" required placeholder="P-04" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+          </div>
+          <div>
+            <label for="pSize" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ขนาดบ่อ (ตร.ม.)</label>
+            <input id="pSize" type="number" min="1" required placeholder="400" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+          </div>
+        </div>
+        <div>
+          <label for="pName" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ชื่อบ่อ</label>
+          <input id="pName" type="text" required placeholder="เช่น บ่อดิน 4 (โซนท้ายฟาร์ม)" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div>
+          <label for="pNote" class="block text-xs font-heading font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+          <input id="pNote" type="text" placeholder="บ่อดิน ลึก 1.5 เมตร มีเครื่องตีน้ำ" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="pondModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">สร้างบ่อและเปิดรอบแรก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mortality Modal -->
+  <div id="mortalityModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base">บันทึกจำนวนปลาตาย</h3>
+        <button type="button" data-close-modal="mortalityModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="mortalityForm" class="p-6 space-y-3.5">
+        <div>
+          <label for="mtDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่</label>
+          <input id="mtDate" type="date" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div>
+          <label for="mtCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อ / รอบการเลี้ยง</label>
+          <select id="mtCycle" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15"></select>
+        </div>
+        <div>
+          <label for="mtQty" class="block text-xs font-heading font-semibold text-slate-600 mb-1">จำนวนปลาตาย (ตัว)</label>
+          <input id="mtQty" type="number" min="1" required placeholder="15" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div>
+          <label for="mtNote" class="block text-xs font-heading font-semibold text-slate-600 mb-1">สาเหตุ / หมายเหตุ</label>
+          <input id="mtNote" type="text" placeholder="เช่น อากาศเปลี่ยนแปลงฉับพลัน" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="mortalityModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-rose-600 hover:bg-rose-700">บันทึกและหักยอด</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weighing Modal -->
+  <div id="weighModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 btn-aqua text-white flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base">บันทึกการชั่งน้ำหนักปลา</h3>
+        <button type="button" data-close-modal="weighModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="weighForm" class="p-6 space-y-3.5">
+        <div>
+          <label for="wgDate" class="block text-xs font-heading font-semibold text-slate-600 mb-1">วันที่ชั่ง (ค่าเริ่มต้นทุก 7 วัน เลือกเองได้)</label>
+          <input id="wgDate" type="date" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div>
+          <label for="wgCycle" class="block text-xs font-heading font-semibold text-slate-600 mb-1">บ่อ / รอบการเลี้ยง</label>
+          <select id="wgCycle" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="wgSample" class="block text-xs font-heading font-semibold text-slate-600 mb-1">จำนวนที่สุ่มชั่ง (ตัว)</label>
+            <input id="wgSample" type="number" min="1" required placeholder="20" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+          </div>
+          <div>
+            <label for="wgWeight" class="block text-xs font-heading font-semibold text-slate-600 mb-1">น้ำหนักรวม (กก.)</label>
+            <input id="wgWeight" type="number" step="0.01" min="0.01" required placeholder="4.6" class="w-full px-3 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-farm-tint flex items-center justify-between">
+          <span class="text-xs font-medium text-farm-dark">น้ำหนักเฉลี่ยต่อตัว</span>
+          <span id="wgPreviewAvg" class="font-heading font-bold text-base text-farm-aqua">0 กรัม/ตัว</span>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="weighModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua">บันทึกน้ำหนัก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Login / Role Switch Modal -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 hero-gradient text-white flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base">เข้าสู่ระบบ / สลับสิทธิ์ผู้ใช้งาน</h3>
+        <button type="button" data-close-modal="loginModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <p class="text-xs text-slate-500">เลือกบัญชีเพื่อทดสอบสิทธิ์การใช้งานระหว่างเจ้าของฟาร์ม (Owner) และพนักงาน (Staff)</p>
+        <button type="button" data-switch-user="owner" class="w-full p-4 rounded-2xl border border-emerald-200 bg-farm-bg hover:bg-farm-tint flex items-center justify-between text-left transition-colors">
+          <div>
+            <div class="font-heading font-bold text-sm text-farm-dark">คุณสมชาย ใจดี (Owner)</div>
+            <div class="text-xs text-slate-500">ดูข้อมูลทุกบ่อ, จัดการต้นทุน, กำไร–ขาดทุน, ปิดรอบ และสิทธิ์ทั้งหมด</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-farm-dark text-white">Owner</span>
+        </button>
+        <button type="button" data-switch-user="staff" class="w-full p-4 rounded-2xl border border-cyan-200 bg-cyan-50/50 hover:bg-cyan-50 flex items-center justify-between text-left transition-colors">
+          <div>
+            <div class="font-heading font-bold text-sm text-farm-aqua">น้องเอก พนักงานบ่อ (Staff)</div>
+            <div class="text-xs text-slate-500">บันทึกให้อาหาร, ปล่อยปลา, ปลาตาย, ชั่งน้ำหนัก และจับปลา (ซ่อนการเงิน)</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-farm-aqua text-white">Staff</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'catfish_farm_pro_v1';
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const $ = (id) => document.getElementById(id);
+      const fmtTHB = (n) => '฿' + Math.round(Number(n || 0)).toLocaleString('th-TH');
+      const fmtNum = (n, dec = 0) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+      // ==================== INITIAL SEED DATA ====================
+      const defaultData = {
+        currentUser: { id: 'U1', name: 'คุณสมชาย ใจดี', role: 'Owner', initials: 'สช' },
+        isOnline: true,
+        pendingSyncQueue: [],
+        lastSyncTime: 'วันนี้ 09:00 น.',
+        ponds: [
+          { id: 'P1', code: 'P-01', name: 'บ่อดิน 1 (หน้าฟาร์ม)', sizeSqm: 400, note: 'บ่อดินลึก 1.5 ม. พร้อมเครื่องตีน้ำ' },
+          { id: 'P2', code: 'P-02', name: 'บ่อดิน 2 (กลางฟาร์ม)', sizeSqm: 350, note: 'บ่อดินเลี้ยงปลาดุกบิ๊กอุย' },
+          { id: 'P3', code: 'P-03', name: 'บ่อซีเมนต์ 3 (อนุบาล/ขุน)', sizeSqm: 200, note: 'บ่อปูนระบบถ่ายน้ำสะดวก' }
+        ],
+        cycles: [
+          { id: 'CY1', pondId: 'P1', name: 'รอบที่ 3/2569', startDate: '2026-10-01', endDate: null, status: 'active' },
+          { id: 'CY2', pondId: 'P2', name: 'รอบที่ 2/2569', startDate: '2026-10-15', endDate: null, status: 'active' },
+          { id: 'CY3', pondId: 'P3', name: 'รอบที่ 1/2569', startDate: '2026-06-01', endDate: '2026-09-20', status: 'closed' },
+          { id: 'CY4', pondId: 'P3', name: 'รอบที่ 2/2569', startDate: '2026-11-01', endDate: null, status: 'active' }
+        ],
+        stockings: [
+          { id: 'ST1', pondId: 'P1', cycleId: 'CY1', date: '2026-10-01', qty: 10000, breedSize: 'บิ๊กอุย 3 นิ้ว', unitPrice: 1.1, totalCost: 11000, supplier: 'ฟาร์มลูกปลาสุพรรณ', recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'ST2', pondId: 'P2', cycleId: 'CY2', date: '2026-10-15', qty: 8000, breedSize: 'บิ๊กอุย 3-4 นิ้ว', unitPrice: 1.2, totalCost: 9600, supplier: 'ฟาร์มลูกปลาสุพรรณ', recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'ST3', pondId: 'P3', cycleId: 'CY3', date: '2026-06-01', qty: 5000, breedSize: 'รัสเซีย 3 นิ้ว', unitPrice: 1.0, totalCost: 5000, supplier: 'ศูนย์พันธุ์ปลาภาคกลาง', recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'ST4', pondId: 'P3', cycleId: 'CY4', date: '2026-11-01', qty: 6000, breedSize: 'บิ๊กอุย 3 นิ้ว', unitPrice: 1.15, totalCost: 6900, supplier: 'ฟาร์มลูกปลาสุพรรณ', recordedBy: 'น้องเอก พนักงานบ่อ' }
+        ],
+        mortalities: [
+          { id: 'MT1', pondId: 'P1', cycleId: 'CY1', date: '2026-10-12', qty: 180, note: 'ปรับสภาพน้ำช่วงแรก', recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'MT2', pondId: 'P2', cycleId: 'CY2', date: '2026-10-28', qty: 120, note: 'ฝนตกหนักอุณหภูมิเปลี่ยน', recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'MT3', pondId: 'P3', cycleId: 'CY3', date: '2026-06-20', qty: 250, note: 'คัดลูกปลาอ่อนแอออก', recordedBy: 'น้องเอก พนักงานบ่อ' }
+        ],
+        weighings: [
+          { id: 'WG1', pondId: 'P1', cycleId: 'CY1', date: '2026-10-15', sampleQty: 20, totalWeightKg: 0.9, avgWeightG: 45, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG2', pondId: 'P1', cycleId: 'CY1', date: '2026-11-01', sampleQty: 20, totalWeightKg: 2.3, avgWeightG: 115, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG3', pondId: 'P1', cycleId: 'CY1', date: '2026-11-20', sampleQty: 20, totalWeightKg: 4.1, avgWeightG: 205, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG4', pondId: 'P1', cycleId: 'CY1', date: '2026-12-15', sampleQty: 20, totalWeightKg: 6.2, avgWeightG: 310, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG5', pondId: 'P2', cycleId: 'CY2', date: '2026-11-05', sampleQty: 20, totalWeightKg: 1.8, avgWeightG: 90, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG6', pondId: 'P2', cycleId: 'CY2', date: '2026-12-10', sampleQty: 20, totalWeightKg: 4.5, avgWeightG: 225, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'WG7', pondId: 'P3', cycleId: 'CY4', date: '2026-12-12', sampleQty: 20, totalWeightKg: 2.6, avgWeightG: 130, recordedBy: 'น้องเอก พนักงานบ่อ' }
+        ],
+        feedings: [
+          { id: 'FD1', pondId: 'P1', cycleId: 'CY1', date: '2026-12-23', period: 'เช้า', feedCategory: 'อาหารทั่วไป', feedType: 'เม็ดใหญ่ โปรตีน 25%', qtyKg: 420, pricePerKg: 26, totalCost: 10920, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'FD2', pondId: 'P1', cycleId: 'CY1', date: '2026-12-23', period: 'เย็น', feedCategory: 'อาหารหัวปลา', feedType: 'หัวปลาบดเสริมโปรตีน', qtyKg: 250, pricePerKg: 14, totalCost: 3500, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'FD3', pondId: 'P2', cycleId: 'CY2', date: '2026-12-23', period: 'เช้า', feedCategory: 'อาหารทั่วไป', feedType: 'เม็ดกลาง โปรตีน 30%', qtyKg: 310, pricePerKg: 28, totalCost: 8680, recordedBy: 'น้องเอก พนักงานบ่อ' },
+          { id: 'FD4', pondId: 'P3', cycleId: 'CY3', date: '2026-09-10', period: 'เช้า', feedCategory: 'อาหารทั่วไป', feedType: 'เม็ดใหญ่ โปรตีน 25%', qtyKg: 950, pricePerKg: 26, totalCost: 24700, recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'FD5', pondId: 'P3', cycleId: 'CY4', date: '2026-12-24', period: 'เช้า', feedCategory: 'อาหารทั่วไป', feedType: 'เม็ดเล็ก โปรตีน 32%', qtyKg: 120, pricePerKg: 30, totalCost: 3600, recordedBy: 'น้องเอก พนักงานบ่อ' }
+        ],
+        expenses: [
+          { id: 'EX1', date: '2026-11-10', scope: 'pond', pondId: 'P1', cycleId: 'CY1', category: 'ค่ายาและเวชภัณฑ์', amount: 1850, note: 'วิตามินซีผสมอาหาร + เกลือแกง', allocations: [{ pondId: 'P1', cycleId: 'CY1', amount: 1850 }], recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'EX2', date: '2026-08-15', scope: 'pond', pondId: 'P3', cycleId: 'CY3', category: 'ค่ายาและเวชภัณฑ์', amount: 1200, note: 'ปูนขาวปรับสภาพน้ำ', allocations: [{ pondId: 'P3', cycleId: 'CY3', amount: 1200 }], recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'EX3', date: '2026-12-01', scope: 'shared', method: 'equal', category: 'ค่าไฟฟ้า', amount: 4500, note: 'ค่าไฟปั๊มน้ำและเครื่องตีน้ำ พ.ย.', allocations: [{ pondId: 'P1', cycleId: 'CY1', amount: 1500 }, { pondId: 'P2', cycleId: 'CY2', amount: 1500 }, { pondId: 'P3', cycleId: 'CY4', amount: 1500 }], recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'EX4', date: '2026-12-05', scope: 'shared', method: 'by_fish', category: 'ค่าแรงงาน', amount: 9000, note: 'ค่าแรงดูแลฟาร์มประจำงวด', allocations: [{ pondId: 'P1', cycleId: 'CY1', amount: 3800 }, { pondId: 'P2', cycleId: 'CY2', amount: 3000 }, { pondId: 'P3', cycleId: 'CY4', amount: 2200 }], recordedBy: 'คุณสมชาย ใจดี' }
+        ],
+        harvests: [
+          { id: 'HV1', pondId: 'P1', cycleId: 'CY1', date: '2026-12-20', qty: 3200, totalWeightKg: 980, pricePerKg: 52, totalRevenue: 50960, buyer: 'เจ๊แดง ตลาดไท', recordedBy: 'คุณสมชาย ใจดี' },
+          { id: 'HV2', pondId: 'P3', cycleId: 'CY3', date: '2026-09-18', qty: 4700, totalWeightKg: 1380, pricePerKg: 50, totalRevenue: 69000, buyer: 'แพปลาสมุทรสาคร', recordedBy: 'คุณสมชาย ใจดี' }
+        ],
+        notifications: [
+          { id: 'N1', label: 'แจ้งเตือนให้อาหารเช้า', time: '07:00', enabled: true },
+          { id: 'N2', label: 'แจ้งเตือนให้อาหารกลางวัน', time: '12:00', enabled: true },
+          { id: 'N3', label: 'แจ้งเตือนให้อาหารเย็น', time: '17:00', enabled: true },
+          { id: 'N4', label: 'แจ้งเตือนกำหนดชั่งน้ำหนัก (ทุก 7 วัน)', time: '08:30', enabled: true },
+          { id: 'N5', label: 'แจ้งเตือนเมื่อไม่ได้บันทึกข้อมูลประจำวัน', time: '19:30', enabled: true },
+          { id: 'N6', label: 'แจ้งเตือนสต็อกอาหารปลาใกล้หมด', time: '09:00', enabled: false },
+          { id: 'N7', label: 'แจ้งเตือนสำรองข้อมูลระบบ', time: '21:00', enabled: true }
+        ],
+        auditLogs: [
+          { time: '24 ธ.ค. 69 08:10', user: 'น้องเอก พนักงานบ่อ', role: 'Staff', module: 'ให้อาหาร', detail: 'บันทึกให้อาหารเช้า บ่อ P-03 จำนวน 120 กก.' },
+          { time: '20 ธ.ค. 69 14:25', user: 'คุณสมชาย ใจดี', role: 'Owner', module: 'จับปลา/ขาย', detail: 'จับขาย บ่อ P-01 น้ำหนัก 980 กก. ยอด ฿50,960' },
+          { time: '05 ธ.ค. 69 10:00', user: 'คุณสมชาย ใจดี', role: 'Owner', module: 'ต้นทุน', detail: 'จัดสรรค่าแรงงานส่วนกลาง ฿9,000 ตามจำนวนปลา' }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+
+      let db = loadState();
+      let currentView = 'dashboard';
+      let charts = { costRev: null, pie: null, growth: null };
+
+      function saveState(moduleName, detailText) {
+        if (moduleName && detailText) {
+          const nowStr = new Date().toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          db.auditLogs.unshift({
+            time: nowStr,
+            user: db.currentUser.name,
+            role: db.currentUser.role,
+            module: moduleName,
+            detail: detailText
+          });
+          if (!db.isOnline) {
+            db.pendingSyncQueue.push({ id: 'Q' + Date.now(), module: moduleName, detail: detailText });
+          } else {
+            db.lastSyncTime = 'เมื่อสักครู่';
+          }
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+        updateNetworkUI();
+      }
+
+      // ==================== CORE FINANCIAL & PRODUCTION CALCULATIONS ====================
+      function getPond(pondId) {
+        return db.ponds.find(p => p.id === pondId) || { code: '?', name: 'ไม่พบบ่อ' };
+      }
+
+      function getCycleLabel(cycleId) {
+        const cy = db.cycles.find(c => c.id === cycleId);
+        if (!cy) return '-';
+        const p = getPond(cy.pondId);
+        return `${p.code} (${cy.name})`;
+      }
+
+      function getCycleMetrics(cycleId) {
+        const cy = db.cycles.find(c => c.id === cycleId);
+        const pond = cy ? getPond(cy.pondId) : { code: '-', name: '-' };
+        const stList = db.stockings.filter(s => s.cycleId === cycleId);
+        const mtList = db.mortalities.filter(m => m.cycleId === cycleId);
+        const wgList = db.weighings.filter(w => w.cycleId === cycleId).sort((a, b) => a.date.localeCompare(b.date));
+        const fdList = db.feedings.filter(f => f.cycleId === cycleId);
+        const hvList = db.harvests.filter(h => h.cycleId === cycleId);
+
+        const initialFish = stList.reduce((s, x) => s + Number(x.qty), 0);
+        const deadFish = mtList.reduce((s, x) => s + Number(x.qty), 0);
+        const harvestedFish = hvList.reduce((s, x) => s + Number(x.qty), 0);
+        const remainingFish = Math.max(0, initialFish - deadFish - harvestedFish);
+        const survivalRate = initialFish > 0 ? ((initialFish - deadFish) / initialFish) * 100 : 100;
+
+        const latestWeigh = wgList.length ? wgList[wgList.length - 1] : null;
+        const avgWeightG = latestWeigh ? Number(latestWeigh.avgWeightG) : 0;
+        const estBiomassKg = (remainingFish * avgWeightG) / 1000;
+
+        const fingerlingCost = stList.reduce((s, x) => s + Number(x.totalCost), 0);
+        const regularFeedKg = fdList.filter(f => f.feedCategory === 'อาหารทั่วไป').reduce((s, x) => s + Number(x.qtyKg), 0);
+        const regularFeedCost = fdList.filter(f => f.feedCategory === 'อาหารทั่วไป').reduce((s, x) => s + Number(x.totalCost), 0);
+        const fishHeadFeedKg = fdList.filter(f => f.feedCategory === 'อาหารหัวปลา').reduce((s, x) => s + Number(x.qtyKg), 0);
+        const fishHeadFeedCost = fdList.filter(f => f.feedCategory === 'อาหารหัวปลา').reduce((s, x) => s + Number(x.totalCost), 0);
+
+        const pondExps = db.expenses.filter(e => e.scope === 'pond' && e.cycleId === cycleId);
+        const medicineCost = pondExps.filter(e => e.category === 'ค่ายาและเวชภัณฑ์').reduce((s, x) => s + Number(x.amount), 0);
+        const otherPondCost = pondExps.filter(e => e.category !== 'ค่ายาและเวชภัณฑ์').reduce((s, x) => s + Number(x.amount), 0);
+
+        let allocatedSharedCost = 0;
+        db.expenses.filter(e => e.scope === 'shared').forEach(e => {
+          (e.allocations || []).forEach(a => {
+            if (a.cycleId === cycleId) allocatedSharedCost += Number(a.amount || 0);
+          });
+        });
+
+        const totalCost = fingerlingCost + regularFeedCost + fishHeadFeedCost + medicineCost + otherPondCost + allocatedSharedCost;
+        const totalHarvestWeightKg = hvList.reduce((s, x) => s + Number(x.totalWeightKg), 0);
+        const totalRevenue = hvList.reduce((s, x) => s + Number(x.totalRevenue), 0);
+        const netProfit = totalRevenue - totalCost;
+        const costPerKg = totalHarvestWeightKg > 0 ? totalCost / totalHarvestWeightKg : (estBiomassKg > 0 ? totalCost / estBiomassKg : 0);
+
+        return {
+          cycle: cy, pond, initialFish, deadFish, harvestedFish, remainingFish, survivalRate,
+          avgWeightG, estBiomassKg, fingerlingCost, regularFeedKg, regularFeedCost,
+          fishHeadFeedKg, fishHeadFeedCost, totalFeedKg: regularFeedKg + fishHeadFeedKg,
+          medicineCost, otherPondCost, allocatedSharedCost, totalCost,
+          totalHarvestWeightKg, totalRevenue, netProfit, costPerKg, weighings: wgList
+        };
+      }
+
+      // ==================== UI HELPERS ====================
+      function showToast(msg, type = 'success') {
+        const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-farm-aqua' : 'bg-farm-dark';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-white text-xs sm:text-sm font-medium shadow-lg view-enter ${bg}`;
+        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+        $('toastContainer').appendChild(el);
+        if (window.lucide) lucide.createIcons({ nodes: [el] });
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
+      }
+
+      function openModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+      function closeModal(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
+
+      function populateActiveCycleSelects() {
+        const activeCycles = db.cycles.filter(c => c.status === 'active');
+        const optionsHTML = activeCycles.map(c => `<option value="${c.id}">${getCycleLabel(c.id)}</option>`).join('');
+        ['stCycle', 'fdCycle', 'expCycle', 'hvCycle', 'mtCycle', 'wgCycle'].forEach(id => {
+          const el = $(id);
+          if (el) el.innerHTML = optionsHTML || '<option value="">ไม่มีรอบที่กำลังเลี้ยง</option>';
+        });
+
+        const pondFilterHTML = '<option value="all">ทุกบ่อ</option>' + db.ponds.map(p => `<option value="${p.id}">${p.code} - ${p.name}</option>`).join('');
+        ['stFilterPond', 'fdFilterPond'].forEach(id => {
+          const el = $(id);
+          if (el) el.innerHTML = pondFilterHTML;
+        });
+
+        const growthSel = $('dashGrowthPondSelect');
+        if (growthSel) {
+          const prev = growthSel.value;
+          growthSel.innerHTML = activeCycles.map(c => `<option value="${c.id}">${getCycleLabel(c.id)}</option>`).join('');
+          if (prev && activeCycles.some(c => c.id === prev)) growthSel.value = prev;
+        }
+      }
+
+      // ==================== ROLE & NETWORK UI ====================
+      function applyRolePermissions() {
+        const isOwner = db.currentUser.role === 'Owner';
+        $('sidebarAvatar').textContent = db.currentUser.initials;
+        $('sidebarUserName').textContent = db.currentUser.name;
+        $('sidebarUserRole').textContent = isOwner ? 'เจ้าของฟาร์ม (Owner)' : 'พนักงานฟาร์ม (Staff)';
+        $('topRoleBadge').innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-farm-aqua"></i><span>${db.currentUser.role}</span>`;
+
+        document.querySelectorAll('[data-owner-only="true"]').forEach(el => {
+          el.classList.toggle('hidden', !isOwner);
+        });
+        $('ownerNavHeader').classList.toggle('hidden', !isOwner);
+
+        if (!isOwner && (currentView === 'expenses' || currentView === 'pnl')) {
+          switchView('dashboard');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateNetworkUI() {
+        const btn = $('toggleNetworkBtn');
+        const dot = $('netStatusDot');
+        const txt = $('netStatusText');
+        const qCount = db.pendingSyncQueue.length;
+
+        if (db.isOnline) {
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          txt.textContent = qCount > 0 ? `ออนไลน์ • รอซิงก์ (${qCount})` : 'ออนไลน์ • ซิงก์แล้ว';
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          txt.textContent = `ออฟไลน์ (${qCount} รอซิงก์)`;
+        }
+
+        const syncBtn = $('syncNowBtn');
+        syncBtn.classList.toggle('hidden', qCount === 0);
+        $('syncQueueCountText').textContent = `ซิงก์ (${qCount})`;
+
+        if ($('sysNetLabel')) {
+          $('sysNetLabel').textContent = db.isOnline ? 'ออนไลน์ (Online)' : 'ออฟไลน์ (บันทึกลงเครื่อง)';
+          $('sysNetLabel').className = db.isOnline ? 'text-emerald-700 font-heading' : 'text-amber-700 font-heading';
+          $('sysQueueCount').textContent = `${qCount} รายการ`;
+          $('sysLastSync').textContent = db.lastSyncTime;
+        }
+      }
+
+      function performSync() {
+        if (!db.isOnline) {
+          showToast('ขณะนี้อยู่ในโหมดออฟไลน์ กรุณากลับมาออนไลน์เพื่อซิงก์ขึ้น Cloud', 'error');
+          return;
+        }
+        const count = db.pendingSyncQueue.length;
+        db.pendingSyncQueue = [];
+        db.lastSyncTime = 'วันนี้ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+        saveState();
+        showToast(count > 0 ? `ซิงก์ข้อมูลออฟไลน์ ${count} รายการขึ้น Cloud สำเร็จ (ไม่ซ้ำซ้อน)` : 'ข้อมูลทั้งหมดเป็นปัจจุบันแล้ว', 'success');
+      }
+
+      // ==================== RENDER DASHBOARD ====================
+      function renderDashboard() {
+        const activeCycles = db.cycles.filter(c => c.status === 'active');
+        const allMetrics = db.cycles.map(c => getCycleMetrics(c.id));
+        const activeMetrics = activeCycles.map(c => getCycleMetrics(c.id));
+
+        const totalRemaining = activeMetrics.reduce((s, m) => s + m.remainingFish, 0);
+        const totalStocked = allMetrics.reduce((s, m) => s + m.initialFish, 0);
+        const totalDead = allMetrics.reduce((s, m) => s + m.deadFish, 0);
+        const totalFeedKg = allMetrics.reduce((s, m) => s + m.totalFeedKg, 0);
+        const totalCost = allMetrics.reduce((s, m) => s + m.totalCost, 0);
+        const totalRev = allMetrics.reduce((s, m) => s + m.totalRevenue, 0);
+        const netProfit = totalRev - totalCost;
+        const avgWeightAll = activeMetrics.length ? Math.round(activeMetrics.reduce((s, m) => s + m.avgWeightG, 0) / activeMetrics.length) : 0;
+
+        $('dashHeroSubtitle').textContent = `บ่อที่กำลังเลี้ยง ${activeCycles.length} จาก ${db.ponds.length} บ่อ • ปลาคงเหลือรวม ${fmtNum(totalRemaining)} ตัว • อาหารใช้สะสม ${fmtNum(totalFeedKg)} กก.`;
+
+        const isOwner = db.currentUser.role === 'Owner';
+        const kpis = [
+          { label: 'บ่อทั้งหมด / กำลังเลี้ยง', val: `${db.ponds.length} / ${activeCycles.length} บ่อ`, sub: 'พร้อมใช้งานทุกบ่อ', icon: 'waves', color: 'bg-farm-dark text-white' },
+          { label: 'ปลาคงเหลือทั้งหมด', val: `${fmtNum(totalRemaining)} ตัว`, sub: `ปล่อย ${fmtNum(totalStocked)} • ตาย ${fmtNum(totalDead)}`, icon: 'fish', color: 'bg-farm-aqua text-white' },
+          { label: 'อาหารที่ใช้สะสม', val: `${fmtNum(totalFeedKg, 1)} กก.`, sub: `น้ำหนักเฉลี่ย ${avgWeightAll} กรัม/ตัว`, icon: 'utensils', color: 'bg-emerald-600 text-white' },
+          isOwner
+            ? { label: 'กำไรสุทธิทั้งฟาร์ม', val: fmtTHB(netProfit), sub: `รับ ${fmtTHB(totalRev)} • ทุน ${fmtTHB(totalCost)}`, icon: 'trending-up', color: netProfit >= 0 ? 'bg-teal-600 text-white' : 'bg-rose-600 text-white' }
+            : { label: 'น้ำหนักเฉลี่ยปัจจุบัน', val: `${avgWeightAll} กรัม/ตัว`, sub: 'จากการสุ่มชั่งล่าสุด', icon: 'ruler', color: 'bg-cyan-600 text-white' }
+        ];
+
+        $('dashboardKpiGrid').innerHTML = kpis.map(k => `
+          <div class="card-hover bg-white rounded-2xl p-4 sm:p-5 shadow-card border border-emerald-900/5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 font-medium truncate">${k.label}</div>
+                <div class="font-heading font-bold text-lg sm:text-2xl text-farm-dark mt-1 truncate">${k.val}</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl ${k.color} flex items-center justify-center shrink-0 shadow-sm">
+                <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-2.5 truncate">${k.sub}</div>
+          </div>
+        `).join('');
+
+        $('dashboardPondCards').innerHTML = activeMetrics.map(m => `
+          <div class="p-4 rounded-2xl bg-farm-bg border border-emerald-900/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-farm-dark text-white text-[10px] font-heading font-bold">${m.pond.code}</span>
+                <span class="font-heading font-bold text-sm text-farm-dark ml-1.5">${m.pond.name}</span>
+              </div>
+              <span class="text-[11px] font-semibold text-farm-aqua">${m.cycle.name}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">คงเหลือ</div>
+                <div class="font-heading font-bold text-xs text-farm-dark">${fmtNum(m.remainingFish)}</div>
+              </div>
+              <div class="bg-white rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">อัตรารอด</div>
+                <div class="font-heading font-bold text-xs text-emerald-600">${m.survivalRate.toFixed(1)}%</div>
+              </div>
+              <div class="bg-white rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">เฉลี่ย/ตัว</div>
+                <div class="font-heading font-bold text-xs text-farm-aqua">${m.avgWeightG} ก.</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+              <span>ประมาณน้ำหนักจับ: <strong class="text-farm-dark">${fmtNum(m.estBiomassKg, 1)} กก.</strong></span>
+              ${isOwner ? `<span>ทุนสะสม: <strong class="text-farm-dark">${fmtTHB(m.totalCost)}</strong></span>` : ''}
+            </div>
+          </div>
+        `).join('') || '<div class="col-span-full text-center py-6 text-xs text-slate-400">ยังไม่มีบ่อที่กำลังเลี้ยง</div>';
+
+        renderDashboardCharts(allMetrics);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderDashboardCharts(allMetrics) {
+        if (typeof Chart === 'undefined') return;
+
+        // 1. Cost vs Revenue Bar Chart
+        const c1 = $('dashCostRevChart');
+        if (c1) {
+          if (charts.costRev) charts.costRev.destroy();
+          charts.costRev = new Chart(c1.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: allMetrics.map(m => `${m.pond.code} (${m.cycle.name})`),
+              datasets: [
+                { label: 'ต้นทุนรวม (บาท)', data: allMetrics.map(m => Math.round(m.totalCost)), backgroundColor: '#174D3B', borderRadius: 6 },
+                { label: 'รายได้ขายปลา (บาท)', data: allMetrics.map(m => Math.round(m.totalRevenue)), backgroundColor: '#168AAD', borderRadius: 6 },
+                { label: 'กำไรสุทธิ (บาท)', data: allMetrics.map(m => Math.round(m.netProfit)), backgroundColor: '#10b981', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'top', labels: { font: { family: 'Sarabun' } } } },
+              scales: {
+                y: { ticks: { callback: v => '฿' + (v / 1000) + 'k' } }
+              }
+            }
+          });
+        }
+
+        // 2. Cost Breakdown Doughnut
+        const c2 = $('dashCostPieChart');
+        if (c2) {
+          const sumFinger = allMetrics.reduce((s, m) => s + m.fingerlingCost, 0);
+          const sumRegFeed = allMetrics.reduce((s, m) => s + m.regularFeedCost, 0);
+          const sumHeadFeed = allMetrics.reduce((s, m) => s + m.fishHeadFeedCost, 0);
+          const sumMed = allMetrics.reduce((s, m) => s + m.medicineCost + m.otherPondCost, 0);
+          const sumShared = allMetrics.reduce((s, m) => s + m.allocatedSharedCost, 0);
+          if (charts.pie) charts.pie.destroy();
+          charts.pie = new Chart(c2.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: ['อาหารทั่วไป', 'อาหารหัวปลา', 'ค่าลูกปลา', 'ค่ายา/เฉพาะบ่อ', 'ส่วนกลางจัดสรร'],
+              datasets: [{
+                data: [sumRegFeed, sumHeadFeed, sumFinger, sumMed, sumShared],
+                backgroundColor: ['#174D3B', '#168AAD', '#10b981', '#f59e0b', '#6366f1'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Sarabun', size: 11 } } } }
+            }
+          });
+        }
+
+        // 3. Fish Growth Line Chart
+        const c3 = $('dashGrowthChart');
+        const selCycleId = $('dashGrowthPondSelect').value;
+        if (c3 && selCycleId) {
+          const m = getCycleMetrics(selCycleId);
+          if (charts.growth) charts.growth.destroy();
+          charts.growth = new Chart(c3.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: m.weighings.length ? m.weighings.map(w => w.date) : ['ยังไม่มีข้อมูลชั่ง'],
+              datasets: [{
+                label: 'น้ำหนักเฉลี่ย (กรัม/ตัว)',
+                data: m.weighings.length ? m.weighings.map(w => w.avgWeightG) : [0],
+                borderColor: '#168AAD',
+                backgroundColor: 'rgba(22, 138, 173, 0.15)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 5,
+                pointBackgroundColor: '#174D3B'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true, title: { display: true, text: 'กรัม / ตัว' } } }
+            }
+          });
+        }
+      }
+
+      // ==================== RENDER MODULE 1: PONDS ====================
+      function renderPondsView() {
+        const isOwner = db.currentUser.role === 'Owner';
+        $('pondsManagementGrid').innerHTML = db.ponds.map(pond => {
+          const pondCycles = db.cycles.filter(c => c.pondId === pond.id);
+          const active = pondCycles.find(c => c.status === 'active');
+          const m = active ? getCycleMetrics(active.id) : null;
+          const closedCount = pondCycles.filter(c => c.status === 'closed').length;
+
+          return `
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-farm-dark text-white text-xs font-heading font-bold">${pond.code}</span>
+                    <h3 class="font-heading font-bold text-base text-farm-dark">${pond.name}</h3>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">ขนาด ${pond.sizeSqm} ตร.ม. • ${pond.note || '-'} • ประวัติปิดรอบ ${closedCount} รอบ</p>
+                </div>
+                ${active
+                  ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-800">${active.name}</span>`
+                  : `<span class="px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold bg-slate-100 text-slate-600">พักบ่อ</span>`}
+              </div>
+
+              ${m ? `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div class="p-2.5 rounded-xl bg-farm-bg">
+                    <div class="text-[10px] text-slate-500">ปล่อยเริ่มต้น</div>
+                    <div class="font-heading font-bold text-sm text-farm-dark">${fmtNum(m.initialFish)}</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-farm-bg">
+                    <div class="text-[10px] text-slate-500">คงเหลือปัจจุบัน</div>
+                    <div class="font-heading font-bold text-sm text-farm-aqua">${fmtNum(m.remainingFish)}</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-farm-bg">
+                    <div class="text-[10px] text-slate-500">อัตรารอด</div>
+                    <div class="font-heading font-bold text-sm text-emerald-600">${m.survivalRate.toFixed(1)}%</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-farm-bg">
+                    <div class="text-[10px] text-slate-500">น้ำหนักเฉลี่ย</div>
+                    <div class="font-heading font-bold text-sm text-farm-dark">${m.avgWeightG} ก.</div>
+                  </div>
+                </div>
+                ${isOwner ? `
+                  <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button type="button" data-close-cycle="${active.id}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors">ปิดรอบการเลี้ยงนี้</button>
+                  </div>` : ''}
+              ` : `
+                <div class="p-4 rounded-xl bg-slate-50 text-center space-y-2">
+                  <p class="text-xs text-slate-500">บ่อนี้อยู่ระหว่างพักบ่อ ยังไม่มีรอบการเลี้ยงที่เปิดอยู่</p>
+                  ${isOwner ? `<button type="button" data-new-cycle="${pond.id}" class="px-4 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm">+ เปิดรอบการเลี้ยงใหม่</button>` : ''}
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        $('weighingHistoryBody').innerHTML = [...db.weighings].reverse().map(w => `
+          <tr>
+            <td class="py-2 pr-2 text-slate-500">${w.date}</td>
+            <td class="py-2 px-2 font-medium">${getCycleLabel(w.cycleId)}</td>
+            <td class="py-2 px-2 text-right">${w.sampleQty}</td>
+            <td class="py-2 px-2 text-right">${fmtNum(w.totalWeightKg, 2)}</td>
+            <td class="py-2 pl-2 text-right font-heading font-bold text-farm-aqua">${w.avgWeightG} ก.</td>
+          </tr>
+        `).join('');
+
+        $('mortalityHistoryBody').innerHTML = [...db.mortalities].reverse().map(m => `
+          <tr>
+            <td class="py-2 pr-2 text-slate-500">${m.date}</td>
+            <td class="py-2 px-2 font-medium">${getCycleLabel(m.cycleId)}</td>
+            <td class="py-2 px-2 text-right font-heading font-bold text-rose-600">-${fmtNum(m.qty)}</td>
+            <td class="py-2 px-2 text-slate-500">${m.note || '-'}</td>
+            <td class="py-2 pl-2 text-right text-slate-500">${m.recordedBy}</td>
+          </tr>
+        `).join('');
+      }
+
+      // ==================== RENDER MODULE 2: STOCKING ====================
+      function renderStockingView() {
+        const pf = $('stFilterPond').value || 'all';
+        const list = [...db.stockings].reverse().filter(s => pf === 'all' || s.pondId === pf);
+        $('stockingTableBody').innerHTML = list.map(s => `
+          <tr>
+            <td class="py-2.5 pr-2 text-slate-500">${s.date}</td>
+            <td class="py-2.5 px-2 font-medium">${getCycleLabel(s.cycleId)}</td>
+            <td class="py-2.5 px-2">${s.breedSize}</td>
+            <td class="py-2.5 px-2 text-slate-500">${s.supplier}</td>
+            <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(s.qty)}</td>
+            <td class="py-2.5 px-2 text-right">${fmtNum(s.unitPrice, 2)}</td>
+            <td class="py-2.5 pl-2 text-right font-heading font-bold text-farm-dark">${fmtTHB(s.totalCost)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการปล่อยปลา</td></tr>';
+      }
+
+      // ==================== RENDER MODULE 3: FEEDING ====================
+      function renderFeedingView() {
+        const pf = $('fdFilterPond').value || 'all';
+        const per = $('fdFilterPeriod').value || 'all';
+        const list = [...db.feedings].reverse().filter(f => (pf === 'all' || f.pondId === pf) && (per === 'all' || f.period === per));
+
+        const regKg = list.filter(f => f.feedCategory === 'อาหารทั่วไป').reduce((s, x) => s + x.qtyKg, 0);
+        const headKg = list.filter(f => f.feedCategory === 'อาหารหัวปลา').reduce((s, x) => s + x.qtyKg, 0);
+        const sumCost = list.reduce((s, x) => s + x.totalCost, 0);
+
+        $('feedingSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">อาหารเม็ดทั่วไปรวม</div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtNum(regKg, 1)} กก.</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">อาหารหัวปลารวม</div>
+            <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtNum(headKg, 1)} กก.</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ต้นทุนอาหารรวม</div>
+            <div class="font-heading font-bold text-xl text-emerald-700 mt-1">${fmtTHB(sumCost)}</div>
+          </div>
+        `;
+
+        $('feedingTableBody').innerHTML = list.map(f => `
+          <tr>
+            <td class="py-2.5 pr-2 text-slate-500">${f.date}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-farm-tint text-farm-dark">${f.period}</span></td>
+            <td class="py-2.5 px-2 font-medium">${getCycleLabel(f.cycleId)}</td>
+            <td class="py-2.5 px-2">
+              <div class="font-medium">${f.feedCategory}</div>
+              <div class="text-[11px] text-slate-400">${f.feedType}</div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(f.qtyKg, 1)}</td>
+            <td class="py-2.5 px-2 text-right font-heading font-bold text-farm-dark">${fmtTHB(f.totalCost)}</td>
+            <td class="py-2.5 pl-2 text-right text-slate-500">${f.recordedBy}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบประวัติการให้อาหาร</td></tr>';
+      }
+
+      // ==================== RENDER MODULE 4: EXPENSES & SHARED ALLOCATION ====================
+      function updateExpenseCategories() {
+        const scope = $('expScope').value;
+        const cats = scope === 'pond'
+          ? ['ค่ายาและเวชภัณฑ์', 'ค่าใช้จ่ายอื่น ๆ เฉพาะบ่อ']
+          : ['ค่าไฟฟ้า', 'ค่าน้ำ', 'ค่าซ่อมบำรุงบ่อ', 'ค่าอุปกรณ์', 'ค่าแรงงาน', 'ค่าใช้จ่ายส่วนกลางอื่น ๆ'];
+        $('expCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        $('expPondField').classList.toggle('hidden', scope !== 'pond');
+        $('expSharedFields').classList.toggle('hidden', scope !== 'shared');
+        if (scope === 'shared') renderAllocationInputs();
+      }
+
+      function computeSharedAllocations() {
+        const amount = Number($('expAmount').value) || 0;
+        const method = $('expAllocMethod').value;
+        const activeCycles = db.cycles.filter(c => c.status === 'active');
+        if (!activeCycles.length || amount <= 0) return [];
+
+        if (method === 'equal') {
+          const share = amount / activeCycles.length;
+          return activeCycles.map(c => ({ pondId: c.pondId, cycleId: c.id, amount: Math.round(share * 100) / 100 }));
+        }
+        if (method === 'by_fish') {
+          const ms = activeCycles.map(c => getCycleMetrics(c.id));
+          const totalFish = ms.reduce((s, m) => s + m.remainingFish, 0) || 1;
+          return ms.map(m => ({ pondId: m.cycle.pondId, cycleId: m.cycle.id, amount: Math.round((amount * (m.remainingFish / totalFish)) * 100) / 100 }));
+        }
+        if (method === 'custom') {
+          const inputs = [...document.querySelectorAll('.alloc-pct-input')];
+          return inputs.map(inp => {
+            const pct = Number(inp.value) || 0;
+            const c = activeCycles.find(x => x.id === inp.dataset.cycleId);
+            return c ? { pondId: c.pondId, cycleId: c.id, amount: Math.round((amount * pct / 100) * 100) / 100, pct } : null;
+          }).filter(Boolean);
+        }
+        if (method === 'selected') {
+          const checked = [...document.querySelectorAll('.alloc-chk-input:checked')].map(el => el.dataset.cycleId);
+          if (!checked.length) return [];
+          const share = amount / checked.length;
+          return checked.map(cid => {
+            const c = activeCycles.find(x => x.id === cid);
+            return { pondId: c.pondId, cycleId: c.id, amount: Math.round(share * 100) / 100 };
+          });
+        }
+        return [];
+      }
+
+      function renderAllocationInputs() {
+        const method = $('expAllocMethod').value;
+        const activeCycles = db.cycles.filter(c => c.status === 'active');
+        const box = $('expAllocInputs');
+
+        if (method === 'custom') {
+          const defPct = Math.floor(100 / Math.max(1, activeCycles.length));
+          box.innerHTML = activeCycles.map((c, idx) => `
+            <div class="flex items-center justify-between gap-2">
+              <span>${getCycleLabel(c.id)}</span>
+              <div class="flex items-center gap-1">
+                <input type="number" min="0" max="100" value="${idx === 0 ? 100 - defPct * (activeCycles.length - 1) : defPct}" data-cycle-id="${c.id}" class="alloc-pct-input w-16 px-2 py-1 rounded-lg bg-white border border-emerald-900/15 text-right" />
+                <span>%</span>
+              </div>
+            </div>
+          `).join('');
+        } else if (method === 'selected') {
+          box.innerHTML = activeCycles.map(c => `
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked data-cycle-id="${c.id}" class="alloc-chk-input accent-farm-dark" />
+              <span>${getCycleLabel(c.id)}</span>
+            </label>
+          `).join('');
+        } else {
+          box.innerHTML = '';
+        }
+        renderAllocationPreview();
+      }
+
+      function renderAllocationPreview() {
+        const allocs = computeSharedAllocations();
+        $('expAllocPreview').innerHTML = allocs.length
+          ? '<div class="font-heading font-semibold mb-1">ตัวอย่างหลังจัดสรร:</div>' +
+            allocs.map(a => `<div class="flex justify-between"><span>${getCycleLabel(a.cycleId)}</span><strong>${fmtTHB(a.amount)}</strong></div>`).join('')
+          : '<div class="text-slate-400">กรอกจำนวนเงินเพื่อดูยอดหลังจัดสรร</div>';
+      }
+
+      function renderExpensesView() {
+        const pondTotal = db.expenses.filter(e => e.scope === 'pond').reduce((s, x) => s + x.amount, 0);
+        const sharedTotal = db.expenses.filter(e => e.scope === 'shared').reduce((s, x) => s + x.amount, 0);
+
+        $('expenseTotalsCards').innerHTML = `
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ค่าใช้จ่ายเฉพาะบ่อ (ยา/อื่นๆ)</div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtTHB(pondTotal)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ค่าใช้จ่ายส่วนกลางก่อนจัดสรร</div>
+            <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtTHB(sharedTotal)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">รวมหลังจัดสรรลงบ่อ</div>
+            <div class="font-heading font-bold text-xl text-emerald-700 mt-1">${fmtTHB(pondTotal + sharedTotal)}</div>
+          </div>
+        `;
+
+        $('expensesTableBody').innerHTML = [...db.expenses].reverse().map(e => `
+          <tr>
+            <td class="py-2.5 pr-2 text-slate-500">${e.date}</td>
+            <td class="py-2.5 px-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${e.scope === 'shared' ? 'bg-cyan-100 text-cyan-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${e.scope === 'shared' ? 'ส่วนกลาง' : 'เฉพาะบ่อ'}
+              </span>
+            </td>
+            <td class="py-2.5 px-2">
+              <div class="font-semibold">${e.category}</div>
+              <div class="text-[11px] text-slate-400">${e.note || '-'}</div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-heading font-bold">${fmtTHB(e.amount)}</td>
+            <td class="py-2.5 pl-2 text-[11px]">
+              ${(e.allocations || []).map(a => `<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-md bg-farm-bg text-farm-dark">${getCycleLabel(a.cycleId)}: <strong>${fmtTHB(a.amount)}</strong></span>`).join('')}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // ==================== RENDER MODULE 5: HARVEST ====================
+      function renderHarvestView() {
+        $('harvestTableBody').innerHTML = [...db.harvests].reverse().map(h => `
+          <tr>
+            <td class="py-2.5 pr-2 text-slate-500">${h.date}</td>
+            <td class="py-2.5 px-2 font-medium">${getCycleLabel(h.cycleId)}</td>
+            <td class="py-2.5 px-2">${h.buyer}</td>
+            <td class="py-2.5 px-2 text-right">${fmtNum(h.qty)}</td>
+            <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(h.totalWeightKg, 1)}</td>
+            <td class="py-2.5 px-2 text-right">${fmtNum(h.pricePerKg, 1)}</td>
+            <td class="py-2.5 pl-2 text-right font-heading font-bold text-emerald-700">${fmtTHB(h.totalRevenue)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการจับขาย</td></tr>';
+      }
+
+      // ==================== RENDER MODULE 6: P&L ====================
+      function renderPnlView() {
+        const filter = $('pnlStatusFilter').value;
+        const cycles = db.cycles.filter(c => filter === 'all' || c.status === filter);
+        const ms = cycles.map(c => getCycleMetrics(c.id));
+
+        const sumCost = ms.reduce((s, m) => s + m.totalCost, 0);
+        const sumRev = ms.reduce((s, m) => s + m.totalRevenue, 0);
+        const sumProfit = sumRev - sumCost;
+        const sumWeight = ms.reduce((s, m) => s + m.totalHarvestWeightKg, 0);
+        const avgCostKg = sumWeight > 0 ? sumCost / sumWeight : 0;
+
+        $('pnlSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">รายได้จากการขายปลารวม</div>
+            <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtTHB(sumRev)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ต้นทุนรวม (เฉพาะบ่อ+ส่วนกลาง)</div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtTHB(sumCost)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">กำไรสุทธิรวม</div>
+            <div class="font-heading font-bold text-xl ${sumProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${fmtTHB(sumProfit)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ต้นทุนเฉลี่ยต่อกิโลกรัม (ที่จับขาย)</div>
+            <div class="font-heading font-bold text-xl text-slate-800 mt-1">${sumWeight > 0 ? fmtTHB(avgCostKg) + '/กก.' : 'ยังไม่จับขาย'}</div>
+          </div>
+        `;
+
+        $('pnlTableBody').innerHTML = ms.map(m => `
+          <tr class="hover:bg-farm-bg/50">
+            <td class="py-3 px-2">
+              <div class="font-heading font-semibold text-farm-dark">${m.pond.code} • ${m.cycle.name}</div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${m.cycle.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${m.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</span>
+            </td>
+            <td class="py-3 px-2 text-right">${fmtTHB(m.fingerlingCost)}</td>
+            <td class="py-3 px-2 text-right">${fmtTHB(m.regularFeedCost)}</td>
+            <td class="py-3 px-2 text-right">${fmtTHB(m.fishHeadFeedCost)}</td>
+            <td class="py-3 px-2 text-right">${fmtTHB(m.medicineCost + m.otherPondCost)}</td>
+            <td class="py-3 px-2 text-right">${fmtTHB(m.allocatedSharedCost)}</td>
+            <td class="py-3 px-2 text-right font-heading font-bold">${fmtTHB(m.totalCost)}</td>
+            <td class="py-3 px-2 text-right">${m.costPerKg > 0 ? fmtNum(m.costPerKg, 1) : '-'}</td>
+            <td class="py-3 px-2 text-right font-heading font-semibold text-farm-aqua">${fmtTHB(m.totalRevenue)}</td>
+            <td class="py-3 px-2 text-right font-heading font-bold ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHB(m.netProfit)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // ==================== RENDER SYSTEM VIEW ====================
+      function renderSystemView() {
+        $('notifSettingsList').innerHTML = db.notifications.map(n => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-farm-bg">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+              <input type="checkbox" ${n.enabled ? 'checked' : ''} data-notif-toggle="${n.id}" class="w-4 h-4 accent-farm-dark" />
+              <span class="text-xs font-medium text-slate-700">${n.label}</span>
+            </label>
+            <input type="time" value="${n.time}" data-notif-time="${n.id}" class="px-2 py-1 rounded-lg text-xs bg-white border border-emerald-900/15" />
+          </div>
+        `).join('');
+
+        $('auditLogBody').innerHTML = db.auditLogs.slice(0, 20).map(l => `
+          <tr>
+            <td class="py-2.5 pr-2 text-slate-500 whitespace-nowrap">${l.time}</td>
+            <td class="py-2.5 px-2 font-medium">${l.user}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.role === 'Owner' ? 'bg-farm-dark text-white' : 'bg-farm-aqua text-white'}">${l.role}</span></td>
+            <td class="py-2.5 px-2 font-medium text-farm-dark">${l.module}</td>
+            <td class="py-2.5 pl-2 text-slate-600">${l.detail}</td>
+          </tr>
+        `).join('');
+        updateNetworkUI();
+      }
+
+      // ==================== VIEW ROUTER ====================
+      const pageTitles = {
+        dashboard: 'แดชบอร์ดภาพรวมฟาร์ม',
+        ponds: 'จัดการบ่อปลาและรอบการเลี้ยง',
+        stocking: 'บันทึกการปล่อยปลา',
+        feeding: 'บันทึกอาหารเช้า กลางวัน เย็น',
+        expenses: 'จัดการต้นทุนและจัดสรรค่าใช้จ่าย',
+        harvest: 'บันทึกจับปลาและยอดขาย',
+        pnl: 'รายงานกำไร–ขาดทุน',
+        system: 'แจ้งเตือน ซิงก์ข้อมูล และประวัติการทำงาน'
+      };
+
+      function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== `view-${view}`));
+        $('topPageTitle').textContent = pageTitles[view] || 'CatfishPro';
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const active = b.dataset.view === view;
+          b.className = active
+            ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-heading font-semibold bg-farm-aqua text-white shadow-sm transition-all'
+            : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-100/85 hover:bg-white/10 transition-all';
+        });
+
+        $('sidebar').classList.add('-translate-x-full');
+        $('mobileBackdrop').classList.add('hidden');
+
+        populateActiveCycleSelects();
+        if (view === 'dashboard') renderDashboard();
+        if (view === 'ponds') renderPondsView();
+        if (view === 'stocking') renderStockingView();
+        if (view === 'feeding') renderFeedingView();
+        if (view === 'expenses') { updateExpenseCategories(); renderExpensesView(); }
+        if (view === 'harvest') renderHarvestView();
+        if (view === 'pnl') renderPnlView();
+        if (view === 'system') renderSystemView();
+      }
+
+      // ==================== EVENT HANDLERS ====================
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+      $('openMobileBtn').addEventListener('click', () => { $('sidebar').classList.remove('-translate-x-full'); $('mobileBackdrop').classList.remove('hidden'); });
+      const closeMob = () => { $('sidebar').classList.add('-translate-x-full'); $('mobileBackdrop').classList.add('hidden'); };
+      $('closeMobileBtn').addEventListener('click', closeMob);
+      $('mobileBackdrop').addEventListener('click', closeMob);
+
+      // Network toggle & Sync
+      $('toggleNetworkBtn').addEventListener('click', () => {
+        db.isOnline = !db.isOnline;
+        saveState();
+        if (db.isOnline && db.pendingSyncQueue.length > 0) performSync();
+        else showToast(db.isOnline ? 'กลับมาออนไลน์แล้ว' : 'สลับเป็นโหมดออฟไลน์ — ข้อมูลจะถูกเก็บในเครื่องและรอซิงก์', 'info');
+      });
+      $('syncNowBtn').addEventListener('click', performSync);
+      $('sysToggleOfflineBtn').addEventListener('click', () => $('toggleNetworkBtn').click());
+      $('sysForceSyncBtn').addEventListener('click', performSync);
+
+      // Login / Role switch
+      $('openLoginModalBtn').addEventListener('click', () => openModal('loginModal'));
+      document.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
+
+        const goBtn = e.target.closest('[data-go-view]');
+        if (goBtn) { switchView(goBtn.dataset.goView); return; }
+
+        const swUser = e.target.closest('[data-switch-user]');
+        if (swUser) {
+          if (swUser.dataset.switchUser === 'owner') {
+            db.currentUser = { id: 'U1', name: 'คุณสมชาย ใจดี', role: 'Owner', initials: 'สช' };
+          } else {
+            db.currentUser = { id: 'U2', name: 'น้องเอก พนักงานบ่อ', role: 'Staff', initials: 'นอ' };
+          }
+          saveState();
+          applyRolePermissions();
+          closeModal('loginModal');
+          switchView(currentView);
+          showToast(`เข้าสู่ระบบในชื่อ ${db.currentUser.name} (${db.currentUser.role})`, 'info');
+          return;
+        }
+
+        const closeCy = e.target.closest('[data-close-cycle]');
+        if (closeCy) {
+          const cy = db.cycles.find(c => c.id === closeCy.dataset.closeCycle);
+          if (cy) {
+            cy.status = 'closed';
+            cy.endDate = todayISO();
+            saveState('รอบการเลี้ยง', `ปิดรอบ ${getCycleLabel(cy.id)} เรียบร้อยแล้ว`);
+            switchView('ponds');
+            showToast(`ปิดรอบ ${cy.name} และเก็บประวัติย้อนหลังเรียบร้อยแล้ว`, 'success');
+          }
+          return;
+        }
+
+        const newCy = e.target.closest('[data-new-cycle]');
+        if (newCy) {
+          const pid = newCy.dataset.newCycle;
+          const count = db.cycles.filter(c => c.pondId === pid).length + 1;
+          const cy = { id: 'CY' + Date.now(), pondId: pid, name: `รอบที่ ${count}/2569`, startDate: todayISO(), endDate: null, status: 'active' };
+          db.cycles.push(cy);
+          saveState('รอบการเลี้ยง', `เปิดรอบใหม่ ${getCycleLabel(cy.id)}`);
+          switchView('ponds');
+          showToast(`เปิด${cy.name} สำเร็จ พร้อมปล่อยลูกปลาได้ทันที`, 'success');
+          return;
+        }
+      });
+
+      // Dashboard Growth Pond Change
+      $('dashGrowthPondSelect').addEventListener('change', () => renderDashboardCharts(db.cycles.map(c => getCycleMetrics(c.id))));
+
+      // Modals Openers
+      $('openAddPondBtn').addEventListener('click', () => { $('pondForm').reset(); openModal('pondModal'); });
+      $('openMortalityModalBtn').addEventListener('click', () => { $('mortalityForm').reset(); $('mtDate').value = todayISO(); populateActiveCycleSelects(); openModal('mortalityModal'); });
+      $('openWeighModalBtn').addEventListener('click', () => { $('weighForm').reset(); $('wgDate').value = todayISO(); $('wgPreviewAvg').textContent = '0 กรัม/ตัว'; populateActiveCycleSelects(); openModal('weighModal'); });
+
+      // Add Pond Form
+      $('pondForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = $('pCode').value.trim().toUpperCase();
+        if (db.ponds.some(p => p.code === code)) { showToast('รหัสบ่อนี้มีอยู่แล้ว', 'error'); return; }
+        const pid = 'P' + Date.now();
+        db.ponds.push({ id: pid, code, name: $('pName').value.trim(), sizeSqm: Number($('pSize').value), note: $('pNote').value.trim() });
+        db.cycles.push({ id: 'CY' + Date.now(), pondId: pid, name: 'รอบที่ 1/2569', startDate: todayISO(), endDate: null, status: 'active' });
+        saveState('จัดการบ่อ', `เพิ่มบ่อใหม่ ${code} พร้อมเปิดรอบที่ 1`);
+        closeModal('pondModal');
+        switchView('ponds');
+        showToast(`เพิ่มบ่อ ${code} และเปิดรอบการเลี้ยงแรกเรียบร้อย`, 'success');
+      });
+
+      // Mortality Form
+      $('mortalityForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = $('mtCycle').value;
+        const cy = db.cycles.find(c => c.id === cid);
+        const qty = Number($('mtQty').value);
+        if (!cy || qty <= 0) return;
+        db.mortalities.push({ id: 'MT' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('mtDate').value, qty, note: $('mtNote').value.trim(), recordedBy: db.currentUser.name });
+        saveState('ปลาตาย', `บันทึกปลาตาย ${getCycleLabel(cid)} จำนวน ${qty} ตัว`);
+        closeModal('mortalityModal');
+        renderPondsView();
+        showToast(`บันทึกปลาตาย ${qty} ตัว และหักยอดคงเหลืออัตโนมัติแล้ว`, 'success');
+      });
+
+      // Weighing Live Preview & Form
+      const updateWeighPreview = () => {
+        const s = Number($('wgSample').value) || 0;
+        const w = Number($('wgWeight').value) || 0;
+        const avg = s > 0 ? Math.round((w * 1000) / s) : 0;
+        $('wgPreviewAvg').textContent = `${avg} กรัม/ตัว`;
+      };
+      $('wgSample').addEventListener('input', updateWeighPreview);
+      $('wgWeight').addEventListener('input', updateWeighPreview);
+      $('weighForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = $('wgCycle').value;
+        const cy = db.cycles.find(c => c.id === cid);
+        const sampleQty = Number($('wgSample').value);
+        const totalWeightKg = Number($('wgWeight').value);
+        const avgWeightG = Math.round((totalWeightKg * 1000) / sampleQty);
+        db.weighings.push({ id: 'WG' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('wgDate').value, sampleQty, totalWeightKg, avgWeightG, recordedBy: db.currentUser.name });
+        saveState('ชั่งน้ำหนัก', `ชั่งน้ำหนัก ${getCycleLabel(cid)} เฉลี่ย ${avgWeightG} กรัม/ตัว`);
+        closeModal('weighModal');
+        renderPondsView();
+        showToast(`บันทึกน้ำหนักเฉลี่ย ${avgWeightG} กรัม/ตัว เรียบร้อยแล้ว`, 'success');
+      });
+
+      // Stocking Form
+      const updateStPreview = () => {
+        const t = (Number($('stQty').value) || 0) * (Number($('stUnitPrice').value) || 0);
+        $('stPreviewTotal').textContent = fmtTHB(t);
+      };
+      $('stQty').addEventListener('input', updateStPreview);
+      $('stUnitPrice').addEventListener('input', updateStPreview);
+      $('stFilterPond').addEventListener('change', renderStockingView);
+      $('stockingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = $('stCycle').value;
+        const cy = db.cycles.find(c => c.id === cid);
+        const qty = Number($('stQty').value);
+        const unitPrice = Number($('stUnitPrice').value);
+        const totalCost = Math.round(qty * unitPrice);
+        db.stockings.push({
+          id: 'ST' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('stDate').value,
+          qty, breedSize: $('stBreed').value.trim(), unitPrice, totalCost,
+          supplier: $('stSupplier').value.trim(), recordedBy: db.currentUser.name
+        });
+        saveState('ปล่อยปลา', `ปล่อยลูกปลา ${getCycleLabel(cid)} ${fmtNum(qty)} ตัว (${fmtTHB(totalCost)})`);
+        $('stockingForm').reset();
+        $('stDate').value = todayISO();
+        $('stPreviewTotal').textContent = '฿0';
+        renderStockingView();
+        showToast(`บันทึกการปล่อยปลา ${fmtNum(qty)} ตัว เรียบร้อยแล้ว`, 'success');
+      });
+
+      // Feeding Form
+      const updateFdPreview = () => {
+        const t = (Number($('fdQty').value) || 0) * (Number($('fdPrice').value) || 0);
+        $('fdPreviewTotal').textContent = fmtTHB(t);
+      };
+      $('fdQty').addEventListener('input', updateFdPreview);
+      $('fdPrice').addEventListener('input', updateFdPreview);
+      $('fdFilterPond').addEventListener('change', renderFeedingView);
+      $('fdFilterPeriod').addEventListener('change', renderFeedingView);
+      $('feedingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = $('fdCycle').value;
+        const cy = db.cycles.find(c => c.id === cid);
+        const qtyKg = Number($('fdQty').value);
+        const pricePerKg = Number($('fdPrice').value);
+        const totalCost = Math.round(qtyKg * pricePerKg);
+        const period = $('fdPeriod').value;
+        db.feedings.push({
+          id: 'FD' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('fdDate').value,
+          period, feedCategory: $('fdCategory').value, feedType: $('fdType').value.trim(),
+          qtyKg, pricePerKg, totalCost, recordedBy: db.currentUser.name
+        });
+        saveState('ให้อาหาร', `ให้อาหารมื้อ${period} ${getCycleLabel(cid)} ${qtyKg} กก. (${fmtTHB(totalCost)})`);
+        $('feedingForm').reset();
+        $('fdDate').value = todayISO();
+        $('fdPreviewTotal').textContent = '฿0';
+        renderFeedingView();
+        showToast(`บันทึกให้อาหารมื้อ${period} สำเร็จ`, 'success');
+      });
+
+      // Expenses Scope & Allocation
+      $('expScopePondBtn').addEventListener('click', () => {
+        $('expScope').value = 'pond';
+        $('expScopePondBtn').className = 'py-2 rounded-lg text-xs font-heading font-semibold bg-farm-dark text-white transition-all';
+        $('expScopeSharedBtn').className = 'py-2 rounded-lg text-xs font-heading font-semibold text-slate-600 transition-all';
+        updateExpenseCategories();
+      });
+      $('expScopeSharedBtn').addEventListener('click', () => {
+        $('expScope').value = 'shared';
+        $('expScopeSharedBtn').className = 'py-2 rounded-lg text-xs font-heading font-semibold bg-farm-aqua text-white transition-all';
+        $('expScopePondBtn').className = 'py-2 rounded-lg text-xs font-heading font-semibold text-slate-600 transition-all';
+        updateExpenseCategories();
+      });
+      $('expAllocMethod').addEventListener('change', renderAllocationInputs);
+      $('expAmount').addEventListener('input', renderAllocationPreview);
+      $('expAllocInputs').addEventListener('input', renderAllocationPreview);
+      $('expAllocInputs').addEventListener('change', renderAllocationPreview);
+
+      $('expenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const scope = $('expScope').value;
+        const amount = Number($('expAmount').value);
+        const category = $('expCategory').value;
+        const note = $('expNote').value.trim();
+
+        let allocations = [];
+        let pondId = null, cycleId = null;
+
+        if (scope === 'pond') {
+          cycleId = $('expCycle').value;
+          const cy = db.cycles.find(c => c.id === cycleId);
+          if (!cy) return;
+          pondId = cy.pondId;
+          allocations = [{ pondId, cycleId, amount }];
+        } else {
+          allocations = computeSharedAllocations();
+          if ($('expAllocMethod').value === 'custom') {
+            const sumPct = allocations.reduce((s, a) => s + (a.pct || 0), 0);
+            if (Math.abs(sumPct - 100) > 0.1) {
+              showToast(`สัดส่วนรวมต้องเท่ากับ 100% (ปัจจุบัน ${sumPct}%)`, 'error');
+              return;
+            }
+          }
+          if (!allocations.length) { showToast('กรุณาเลือกบ่ออย่างน้อย 1 บ่อ', 'error'); return; }
+        }
+
+        db.expenses.push({
+          id: 'EX' + Date.now(), date: $('expDate').value, scope, pondId, cycleId,
+          method: scope === 'shared' ? $('expAllocMethod').value : null,
+          category, amount, note, allocations, recordedBy: db.currentUser.name
+        });
+        saveState('ต้นทุน', `บันทึก${category} ${fmtTHB(amount)} (${scope === 'shared' ? 'จัดสรรส่วนกลาง' : getCycleLabel(cycleId)})`);
+        $('expenseForm').reset();
+        $('expDate').value = todayISO();
+        updateExpenseCategories();
+        renderExpensesView();
+        showToast(`บันทึกค่าใช้จ่าย ${fmtTHB(amount)} และจัดสรรเรียบร้อยแล้ว`, 'success');
+      });
+
+      // Harvest Form
+      const updateHvPreview = () => {
+        const t = (Number($('hvWeight').value) || 0) * (Number($('hvPrice').value) || 0);
+        $('hvPreviewTotal').textContent = fmtTHB(t);
+      };
+      $('hvWeight').addEventListener('input', updateHvPreview);
+      $('hvPrice').addEventListener('input', updateHvPreview);
+      $('harvestForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = $('hvCycle').value;
+        const cy = db.cycles.find(c => c.id === cid);
+        const qty = Number($('hvQty').value);
+        const totalWeightKg = Number($('hvWeight').value);
+        const pricePerKg = Number($('hvPrice').value);
+        const totalRevenue = Math.round(totalWeightKg * pricePerKg);
+
+        db.harvests.push({
+          id: 'HV' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('hvDate').value,
+          qty, totalWeightKg, pricePerKg, totalRevenue,
+          buyer: $('hvBuyer').value.trim(), recordedBy: db.currentUser.name
+        });
+        saveState('จับปลา/ขาย', `จับขาย ${getCycleLabel(cid)} ${totalWeightKg} กก. ยอด ${fmtTHB(totalRevenue)}`);
+        $('harvestForm').reset();
+        $('hvDate').value = todayISO();
+        $('hvPreviewTotal').textContent = '฿0';
+        renderHarvestView();
+        showToast(`บันทึกยอดขาย ${fmtTHB(totalRevenue)} และหักยอดปลาคงเหลือแล้ว`, 'success');
+      });
+
+      // P&L Filter & CSV Export
+      $('pnlStatusFilter').addEventListener('change', renderPnlView);
+      $('exportPnlCsvBtn').addEventListener('click', () => {
+        const ms = db.cycles.map(c => getCycleMetrics(c.id));
+        const rows = [['บ่อ', 'รอบ', 'สถานะ', 'ค่าลูกปลา', 'อาหารทั่วไป', 'อาหารหัวปลา', 'ค่ายา/อื่นๆ', 'ส่วนกลางจัดสรร', 'ต้นทุนรวม', 'รายได้', 'กำไรสุทธิ']];
+        ms.forEach(m => rows.push([m.pond.code, m.cycle.name, m.cycle.status, m.fingerlingCost, m.regularFeedCost, m.fishHeadFeedCost, m.medicineCost + m.otherPondCost, m.allocatedSharedCost, m.totalCost, m.totalRevenue, m.netProfit]));
+        const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `catfish-pnl-${todayISO()}.csv`;
+        a.click();
+        showToast('ส่งออกไฟล์รายงานกำไร–ขาดทุน (CSV) เรียบร้อยแล้ว', 'success');
+      });
+
+      // Notifications & Backup/Restore
+      $('notifSettingsList').addEventListener('change', (e) => {
+        const tog = e.target.closest('[data-notif-toggle]');
+        if (tog) {
+          const item = db.notifications.find(n => n.id === tog.dataset.notifToggle);
+          if (item) { item.enabled = tog.checked; saveState('แจ้งเตือน', `${item.enabled ? 'เปิด' : 'ปิด'} ${item.label}`); showToast('อัปเดตการแจ้งเตือนแล้ว', 'info'); }
+        }
+        const tm = e.target.closest('[data-notif-time]');
+        if (tm) {
+          const item = db.notifications.find(n => n.id === tm.dataset.notifTime);
+          if (item) { item.time = tm.value; saveState(); showToast(`ตั้งเวลา ${item.label} เป็น ${tm.value} น.`, 'info'); }
+        }
+      });
+
+      $('backupJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `catfishpro-backup-${todayISO()}.json`;
+        a.click();
+        showToast('ดาวน์โหลดไฟล์สำรองข้อมูล JSON เรียบร้อยแล้ว', 'success');
+      });
+
+      $('restoreJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed.ponds || !parsed.cycles) throw new Error('Invalid format');
+            db = parsed;
+            saveState('ระบบ', 'กู้คืนข้อมูลจากไฟล์สำรอง JSON');
+            applyRolePermissions();
+            switchView('dashboard');
+            showToast('กู้คืนข้อมูลฟาร์มเรียบร้อยแล้ว', 'success');
+          } catch (err) {
+            showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // ==================== INIT ====================
+      function init() {
+        const today = new Date();
+        $('topDateText').textContent = today.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        ['stDate', 'fdDate', 'expDate', 'hvDate', 'mtDate', 'wgDate'].forEach(id => { if ($(id)) $(id).value = todayISO(); });
+        applyRolePermissions();
+        updateNetworkUI();
+        switchView('dashboard');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
