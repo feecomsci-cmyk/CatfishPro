@@ -1,0 +1,16 @@
+{
+  "name": "berehfarm",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "catfishpro-db",
+      "database_id": "017ee2b8-1718-43fa-87f9-398dc1ed1c30"
+    }
+  ]
+}

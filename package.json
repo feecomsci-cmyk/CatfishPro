@@ -1,0 +1,10 @@
+{
+  "name": "catfishpro-farm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CatfishPro — ระบบบริหารจัดการฟาร์มปลาดุกเชิงพาณิชย์ (PWA + Cloudflare Ready)",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}
